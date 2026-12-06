@@ -39,10 +39,13 @@ export async function ollamaChat(
         stream: false,
         think: false,
         keep_alive: "30m",
-        options: { temperature: 0.15, num_ctx: 4096 }
+        options: { temperature: 0.15, num_ctx: 4096, num_predict: 256 }
       })
     });
   } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new Error("Ollama inference exceeded " + env.OLLAMA_TIMEOUT_MS / 1000 + " seconds. Try a shorter request or a faster local model.");
+    }
     const reason = error instanceof Error ? error.message : "connection failed";
     throw new Error(
       "Cannot reach Ollama at " + env.OLLAMA_BASE_URL +
