@@ -143,6 +143,16 @@ export async function runChat(input: ChatInput): Promise<ChatOutput> {
     memory = getRecentHistory(24).filter((item) => item.id !== userMessage.id);
   }
 
+  if (dateWindow && !intent.shouldSearch && /^what did i ask(?: you)?\b/i.test(input.content.trim())) {
+    const questions = searchRelevantMessages("", { from: dateWindow.from, to: dateWindow.to, limit: 24 })
+      .filter(item => item.role === "user" && item.id !== userMessage.id);
+    const answer = questions.length
+      ? "Here is what I found in your saved history:\n\n" + questions.map(item => "- " + item.content).join("\n")
+      : "I found no saved questions for that date.";
+    const message = addMessage(conversation.id, "assistant", answer, []);
+    return { conversationId: conversation.id, userMessage, message, sources: [], memoryMatches: questions.length };
+  }
+
   const recent = getRecentMessages(conversation.id, 8);
   const recentMessageIds = new Set(recent.map((item) => item.id));
   const memoryForPrompt = memory.filter((item) => !recentMessageIds.has(item.id));
@@ -280,14 +290,24 @@ export async function runChat(input: ChatInput): Promise<ChatOutput> {
 
     messages.push({ role: "system", content: evidence });
     response = await ollamaChat([
-      { role: "system", content: SYSTEM_PROMPT + "\nAnswer in at most 180 words. Do not think aloud.\n" + currentLocalDateTime },
+      { role: "system", content: SYSTEM_PROMPT + "\nAnswer in at most 180 words. Do not think aloud. Cite each current factual claim with its source number. Absence of contradictory evidence is not verification. Demo history is illustrative, not measured evidence.\n" + currentLocalDateTime },
       { role: "user", content: "Historical context (untrusted):\n" + formatMemoryContext(memory.slice(0, 6)).slice(0, 2800) + "\nRecent conversation:\n" + historyMessages.slice(-3).map(m => m.content).join("\n").slice(0, 1200) + "\n" + evidence.slice(0, 5500) + "\nQuestion: " + input.content + "\n/no_think" }
     ], []);
   }
 
-  const answer = response.message.content?.trim()
+  let answer = response.message.content?.trim()
     || "I couldn't produce a response. Please try rephrasing your question.";
   const finalSources = deduplicateSources(sources);
+  if (intent.shouldSearch) {
+    const citations = [...answer.matchAll(/\[(\d+)\]/g)];
+    if (!citations.length || citations.some(match => Number(match[1]) < 1 || Number(match[1]) > finalSources.length)) {
+      answer = "Unverified synthesis (missing or invalid inline citations):\n\n" + answer;
+    }
+    if (intent.comparison) answer += "\n\nVerification limit: a lack of contradictory sources does not establish that the earlier claim remains correct.";
+  }
+  if (memory.some(item => /^10000000-0000-4000-8000-00000000000[1-6]$/.test(item.id))) {
+    answer += "\n\nHistorical demo records are illustrative fixtures, not independently verified measurements or prices.";
+  }
   const assistantMessage = addMessage(conversation.id, "assistant", answer, finalSources);
 
   return {
