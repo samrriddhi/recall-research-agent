@@ -20,7 +20,7 @@ flowchart LR
 
 Recall is a local-first TypeScript application. React handles chat and history. Express exposes a narrow HTTP API. SQLite stores conversations, messages and source snapshots attached to assistant responses. FTS5 retrieves relevant prior messages; explicit dates are resolved before retrieval so "on 3 November" narrows the search to that day.
 
-The agent orchestrator classifies the request, retrieves historical context, resolves calendar dates in the user's IANA timezone, and calls a local Ollama model. The model has one callable tool: web_search. A deterministic fallback invokes the same tool when a request clearly asks for current information but the small model declines to call it. For follow-ups about a previous shortlist, a bounded query planner issues separate searches for recovered entities. The final synthesis receives a single stable, numbered evidence list so citations map to the displayed sources.
+The agent orchestrator classifies the request, retrieves historical context, resolves calendar dates in the user's IANA timezone, and calls a local Ollama model. The model has one callable tool: web_search. Explicit research intent routes directly to the same search implementation before a single bounded synthesis call, avoiding a redundant planning inference on CPU. Ambiguous requests retain model-driven tool calling. For follow-ups about a previous shortlist, a bounded query planner issues separate searches for recovered entities. The final synthesis receives a single stable, numbered evidence list so citations map to the displayed sources.
 
 ## Why this design
 
@@ -53,7 +53,7 @@ The no-key search adapter parses DuckDuckGo's public HTML and Lite pages. These 
 
 The CI pipeline requires passing unit and HTTP integration tests, deterministic date-resolution and evaluation cases, search-planner and intent checks, a dependency audit and a production build. Evaluation success means: date windows are timezone-correct and half-open; historical recall distinguishes exact and fuzzy matches; shortlist entities are recovered per vendor without generic-name leakage; search calls remain bounded; and cited sources correspond to returned evidence.
 
-The criteria do not claim to measure local-model answer quality. Live evaluation remains manual and should cover historical recall, missing baselines, plan/billing/region mismatches, conflicting sources and search outages. Track date-window accuracy, retrieval recall, per-entity search coverage, citation coverage and unsupported-claim rate.
+The CPU-oriented synthesis path caps output at 256 tokens and compacts evidence; this trades answer length for latency. The criteria do not claim to measure local-model answer quality. Live evaluation remains manual and should cover historical recall, missing baselines, plan/billing/region mismatches, conflicting sources and search outages. Track date-window accuracy, retrieval recall, per-entity search coverage, citation coverage and unsupported-claim rate.
 
 ## With another week
 
