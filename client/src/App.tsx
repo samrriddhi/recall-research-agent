@@ -24,6 +24,7 @@ type ChatMessage = {
   createdAt: string;
   sources: Source[];
   memoryMatches?: number;
+  elapsedMs?: number;
 };
 type Conversation = {
   id: string;
@@ -168,6 +169,7 @@ function App() {
     const content = prompt.trim();
     if (!content || loading) return;
 
+    const startedAt = performance.now();
     setLoading(true);
     setError("");
     setInput("");
@@ -214,7 +216,7 @@ function App() {
       setMessages((current) => [
         ...current.filter((message) => message.id !== optimisticId),
         result.userMessage,
-        { ...result.message, memoryMatches: result.memoryMatches }
+        { ...result.message, memoryMatches: result.memoryMatches, elapsedMs: performance.now() - startedAt }
       ]);
       setActiveId(result.conversationId);
       await refreshConversations();
@@ -338,6 +340,7 @@ function App() {
                         )}
                       </div>
                       <div className="message-content">
+                        {message.elapsedMs !== undefined && <small>Response time: {(message.elapsedMs / 1000).toFixed(1)}s</small>}
                         {message.role === "assistant"
                           ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
                           : <p>{message.content}</p>}
