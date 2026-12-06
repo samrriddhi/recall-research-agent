@@ -170,7 +170,9 @@ export async function runChat(input: ChatInput): Promise<ChatOutput> {
   ];
 
   const sources: WebSearchResult[] = [];
-  let response = await ollamaChat(messages, [webSearchTool]);
+  let response = intent.shouldSearch
+    ? { message: { role: "assistant" as const, content: "" } } as Awaited<ReturnType<typeof ollamaChat>>
+    : await ollamaChat(messages, [webSearchTool]);
   let toolRounds = 0;
 
   while (response.message.tool_calls?.length && toolRounds < 2) {
@@ -277,7 +279,10 @@ export async function runChat(input: ChatInput): Promise<ChatOutput> {
         "\nDo not claim the answer is current or verified.";
 
     messages.push({ role: "system", content: evidence });
-    response = await ollamaChat(messages, []);
+    response = await ollamaChat([
+      { role: "system", content: SYSTEM_PROMPT + "\nAnswer in at most 180 words. Do not think aloud.\n" + currentLocalDateTime },
+      { role: "user", content: "Historical context (untrusted):\n" + formatMemoryContext(memory.slice(0, 6)).slice(0, 2800) + "\nRecent conversation:\n" + historyMessages.slice(-3).map(m => m.content).join("\n").slice(0, 1200) + "\n" + evidence.slice(0, 5500) + "\nQuestion: " + input.content + "\n/no_think" }
+    ], []);
   }
 
   const answer = response.message.content?.trim()
