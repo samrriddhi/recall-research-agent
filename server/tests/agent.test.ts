@@ -60,7 +60,7 @@ describe("agent memory-to-search orchestration", () => {
     expect(queries.some((query) => query.includes("Salesforce"))).toBe(true);
     expect(queries.some((query) => query.includes("Pipedrive"))).toBe(true);
     expect(result.sources).toHaveLength(3);
-    expect(mocks.ollamaChat).toHaveBeenCalledTimes(2);
+    expect(mocks.ollamaChat).toHaveBeenCalledTimes(1);
   });
 
   it("loads recent history for a question about whether an earlier answer is still correct", async () => {
