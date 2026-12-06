@@ -7,7 +7,7 @@ const IGNORED_NAMES = new Set([
   "March", "April", "May", "June", "July", "August", "September",
   "October", "Team", "Tools", "Providers", "Vendors", "CRM",
   "Here", "Based", "Free Tier", "Pro Plan", "Pricing", "Postgres",
-  "PostgreSQL", "Summary", "Option", "Note"
+  "PostgreSQL", "Summary", "Option", "Note", "Has", "Is", "What", "Which", "Search", "Verify", "Changed", "Compare", "Earlier", "Stored", "Redis API"
 ]);
 
 const RESEARCH_TERMS = /\b(pricing|prices?|plans?|features?|releases?|changelog|updates?|shipped|changed?|hosting|database|sales|cloud|CRM|(?:PostgreSQL|Postgres))\b/gi;
@@ -21,6 +21,7 @@ function extractEntities(memory: Array<{ content: string }>): string[] {
   const names = relevantHistory.match(CANDIDATE_PATTERN) ?? [];
   return [...new Set(names)]
     .filter((name) => !IGNORED_NAMES.has(name))
+    .filter((name) => !/^(?:Has|Is|What|Which|Search|Verify|Compare|Earlier|Stored|The|For|These|Results|Benchmark|Redis API)\b/i.test(name))
     .filter((name) => !IGNORED_NAMES.has(name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()))
     .slice(0, 5);
 }
@@ -34,7 +35,9 @@ export function planSearchQuery(
   memory: Array<{ content: string }>
 ): string {
   const entities = extractEntities(memory);
-  const attributes = [...new Set(question.match(RESEARCH_TERMS) ?? [])];
+  const attributes = [...new Set(question.match(RESEARCH_TERMS) ?? [])].filter(term => !/^changed?$/i.test(term));
+  if (/\b(changed?|verify|still correct|still accurate)\b/i.test(question)) attributes.push("release notes");
+  if (/\b(memory|benchmark|caching)\b/i.test(question + " " + memory.map(m => m.content).join(" "))) attributes.push("memory benchmark");
   const query = [...new Set([...entities, ...attributes])]
     .join(" ")
     .slice(0, 300);
@@ -52,7 +55,9 @@ export function planSearchQueries(
   memory: Array<{ content: string }>
 ): string[] {
   const entities = extractEntities(memory);
-  const attributes = [...new Set(question.match(RESEARCH_TERMS) ?? [])];
+  const attributes = [...new Set(question.match(RESEARCH_TERMS) ?? [])].filter(term => !/^changed?$/i.test(term));
+  if (/\b(changed?|verify|still correct|still accurate)\b/i.test(question)) attributes.push("release notes");
+  if (/\b(memory|benchmark|caching)\b/i.test(question + " " + memory.map(m => m.content).join(" "))) attributes.push("memory benchmark");
   if (entities.length <= 1 || attributes.length === 0) {
     return [planSearchQuery(question, memory)];
   }
