@@ -291,7 +291,7 @@ function App() {
             <div className={"model-status " + (isReady ? "ready" : "offline")}>
               <span className="status-dot" /><span>{isReady ? "LOCAL MODEL READY" : "MODEL OFFLINE"}</span>
             </div>
-            <div className="model-name"><span className="model-name-main">Qwen3 4B</span><span className="model-name-sub">ON DEVICE</span></div>
+            <div className="model-name"><span className="model-name-main">{health?.model ?? "Local model"}</span><span className="model-name-sub">ON DEVICE</span></div>
           </div>
         </header>
 
