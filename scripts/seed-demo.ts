@@ -303,7 +303,7 @@ const seed = db.transaction(() => {
   for (const conversation of conversations) {
     insertConversation.run({
       id: conversation.id,
-      title: conversation.title,
+      title: "[Demo] " + conversation.title,
       createdAt: conversation.createdAt,
       updatedAt: conversation.updatedAt
     });
@@ -315,7 +315,7 @@ const seed = db.transaction(() => {
         id: message.id,
         conversationId: conversation.id,
         role: message.role,
-        content: message.content,
+        content: message.role === "assistant" ? "Illustrative demo fixture; not independently verified. " + message.content : message.content,
         createdAt: message.createdAt
       });
 
@@ -326,9 +326,9 @@ const seed = db.transaction(() => {
           url: source.url,
           snippet: source.snippet,
           content: source.content,
-          publishedAt: source.publishedAt ?? null,
-          modifiedAt: source.modifiedAt ?? null,
-          fetchStatus: source.fetchStatus,
+          publishedAt: null,
+          modifiedAt: null,
+          fetchStatus: "snippet-only",
           sourceProvider: source.sourceProvider,
           searchQuery: source.searchQuery,
           retrievedAt: source.retrievedAt
