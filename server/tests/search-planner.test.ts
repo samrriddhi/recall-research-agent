@@ -42,6 +42,15 @@ describe("search planning", () => {
     expect(result.toLowerCase()).toContain("prices");
   });
 
+  it("does not search generic verification words as products", () => {
+    const queries = planSearchQueries("Is your answer still correct? Search and verify what changed.", [
+      { content: "Compare Redis and DragonflyDB memory overhead for session caching." }
+    ]);
+    expect(queries).toHaveLength(2);
+    expect(queries.every(query => /Redis|DragonflyDB/.test(query))).toBe(true);
+    expect(queries.every(query => /memory benchmark/.test(query))).toBe(true);
+  });
+
   it("uses one generic query when no shortlist entities were retrieved", () => {
     const results = planSearchQueries("Compare current PostgreSQL hosting prices.", []);
     expect(results).toHaveLength(1);
